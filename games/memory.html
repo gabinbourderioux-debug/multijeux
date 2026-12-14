@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Memory — MultiJeux</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="../index.html">MultiJeux</a>
+    <a class="back" href="../index.html">← Tous les jeux</a>
+    <span class="spacer"></span>
+  </header>
+
+  <main class="game-page">
+    <h1>🃏 Memory</h1>
+    <div class="hud">
+      <span class="stat">Coups <b id="moves">0</b></span>
+      <span class="stat">Paires <b id="pairs">0/8</b></span>
+      <span class="stat">Record <b id="best">—</b></span>
+    </div>
+    <p class="banner" id="banner"></p>
+    <div class="memory" id="board"></div>
+    <button class="btn" id="restart">Nouvelle partie</button>
+  </main>
+
+  <script src="../js/common.js"></script>
+  <script>
+    (function () {
+      const ICONS = ['🍕', '🚀', '🐼', '⚽', '🎸', '🌈', '🐙', '🍩'];
+      const boardEl = document.getElementById('board');
+      const movesEl = document.getElementById('moves');
+      const pairsEl = document.getElementById('pairs');
+      const bestEl = document.getElementById('best');
+      const bannerEl = document.getElementById('banner');
+      let deck, flipped, matched, moves, lock;
+
+      const stored = GameShell.getBest('memory-moves');
+      bestEl.textContent = stored ? stored + ' coups' : '—';
+
+      function start() {
+        deck = [...ICONS, ...ICONS].sort(() => Math.random() - 0.5);
+        flipped = [];
+        matched = 0;
+        moves = 0;
+        lock = false;
+        movesEl.textContent = '0';
+        pairsEl.textContent = '0/8';
+        bannerEl.textContent = '';
+        bannerEl.className = 'banner';
+        render();
+      }
+
+      function render() {
+        boardEl.innerHTML = '';
+        deck.forEach((icon, i) => {
+          const card = document.createElement('button');
+          card.className = 'card';
+          card.innerHTML =
+            '<div class="inner">' +
+            '<div class="face front">❓</div>' +
+            '<div class="face back">' + icon + '</div>' +
+            '</div>';
+          card.dataset.icon = icon;
+          card.addEventListener('click', () => flip(card, i));
+          boardEl.appendChild(card);
+        });
+      }
+
+      function flip(card, i) {
+        if (lock || card.classList.contains('flip') || card.classList.contains('done')) return;
+
+        card.classList.add('flip');
+        flipped.push({ card, i });
+
+        if (flipped.length < 2) return;
+
+        moves++;
+        movesEl.textContent = moves;
+        lock = true;
+
+        const [a, b] = flipped;
+        if (a.card.dataset.icon === b.card.dataset.icon) {
+          setTimeout(() => {
+            a.card.classList.add('done');
+            b.card.classList.add('done');
+            matched++;
+            pairsEl.textContent = matched + '/8';
+            flipped = [];
+            lock = false;
+            if (matched === 8) {
+              bannerEl.textContent = '🎉 Gagné en ' + moves + ' coups !';
+              bannerEl.className = 'banner win';
+              const best = GameShell.getBest('memory-moves');
+              if (!best || moves < best) {
+                GameShell.setBest('memory-moves', moves);
+                bestEl.textContent = moves + ' coups';
+              }
+            }
+          }, 350);
+        } else {
+          setTimeout(() => {
+            a.card.classList.remove('flip');
+            b.card.classList.remove('flip');
+            flipped = [];
+            lock = false;
+          }, 750);
+        }
+      }
+
+      document.getElementById('restart').addEventListener('click', start);
+      start();
+    })();
+  </script>
+</body>
+</html>

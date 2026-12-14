@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Casse-briques — MultiJeux</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="../index.html">MultiJeux</a>
+    <a class="back" href="../index.html">← Tous les jeux</a>
+    <span class="spacer"></span>
+  </header>
+
+  <main class="game-page">
+    <h1>🧱 Casse-briques</h1>
+    <div class="hud">
+      <span class="stat">Score <b id="score">0</b></span>
+      <span class="stat">Vies <b id="lives">3</b></span>
+      <span class="stat">Record <b id="best">0</b></span>
+    </div>
+    <p class="banner" id="banner"></p>
+    <canvas id="board" class="game" width="480" height="360"></canvas>
+    <button class="btn" id="restart">Rejouer</button>
+    <p class="hint">Souris, flèches ← →, ou doigt sur mobile</p>
+  </main>
+
+  <script src="../js/common.js"></script>
+  <script>
+    (function () {
+      const canvas = document.getElementById('board');
+      const ctx = canvas.getContext('2d');
+      const scoreEl = document.getElementById('score');
+      const livesEl = document.getElementById('lives');
+      const bestEl = document.getElementById('best');
+      const bannerEl = document.getElementById('banner');
+      const COLS = 8, ROWS = 5, BRICK_W = 54, BRICK_H = 18, GAP = 4;
+      let paddle, ball, bricks, score, lives, over, raf, keys;
+
+      bestEl.textContent = GameShell.getBest('breakout');
+
+      const COLORS = ['#ff5c7a', '#f3b04b', '#2ecc71', '#00d4ff', '#7c5cff'];
+
+      function buildBricks() {
+        bricks = [];
+        const offsetX = (canvas.width - COLS * (BRICK_W + GAP) + GAP) / 2;
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            bricks.push({
+              x: offsetX + c * (BRICK_W + GAP),
+              y: 40 + r * (BRICK_H + GAP),
+              alive: true,
+              color: COLORS[r % COLORS.length],
+            });
+          }
+        }
+      }
+
+      function start() {
+        paddle = { w: 80, x: canvas.width / 2 - 40, y: canvas.height - 24, h: 10 };
+        ball = { x: canvas.width / 2, y: canvas.height - 40, r: 7, dx: 3, dy: -3 };
+        score = 0;
+        lives = 3;
+        over = false;
+        keys = { left: false, right: false };
+        scoreEl.textContent = '0';
+        livesEl.textContent = '3';
+        bannerEl.textContent = '';
+        bannerEl.className = 'banner';
+        buildBricks();
+        cancelAnimationFrame(raf);
+        loop();
+      }
+
+      function loop() {
+        if (over) return;
+        update();
+        draw();
+        raf = requestAnimationFrame(loop);
+      }
+
+      function update() {
+        if (keys.left) paddle.x -= 6;
+        if (keys.right) paddle.x += 6;
+        paddle.x = Math.max(0, Math.min(canvas.width - paddle.w, paddle.x));
+
+        ball.x += ball.dx;
+        ball.y += ball.dy;
+
+        if (ball.x - ball.r < 0 || ball.x + ball.r > canvas.width) {
+          ball.dx = -ball.dx;
+          ball.x = Math.max(ball.r, Math.min(canvas.width - ball.r, ball.x));
+        }
+        if (ball.y - ball.r < 0) ball.dy = -ball.dy;
+
+        if (ball.y + ball.r > canvas.height) return loseLife();
+
+        if (ball.y + ball.r >= paddle.y && ball.y + ball.r <= paddle.y + paddle.h &&
+            ball.x >= paddle.x && ball.x <= paddle.x + paddle.w && ball.dy > 0) {
+          const hit = (ball.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2);
+          ball.dx = hit * 4;
+          ball.dy = -Math.abs(ball.dy);
+        }
+
+        for (const b of bricks) {
+          if (!b.alive) continue;
+          if (ball.x + ball.r > b.x && ball.x - ball.r < b.x + BRICK_W &&
+              ball.y + ball.r > b.y && ball.y - ball.r < b.y + BRICK_H) {
+            b.alive = false;
+            ball.dy = -ball.dy;
+            score += 10;
+            scoreEl.textContent = score;
+            if (bricks.every(x => !x.alive)) {
+              finished('🎉 Toutes les briques détruites ! Score : ' + score);
+            }
+            break;
+          }
+        }
+      }
+
+      function loseLife() {
+        lives--;
+        livesEl.textContent = lives;
+        if (lives <= 0) {
+          finished('💥 Perdu ! Score : ' + score);
+          return;
+        }
+        ball.x = canvas.width / 2;
+        ball.y = canvas.height - 40;
+        ball.dx = 3;
+        ball.dy = -3;
+      }
+
+      function finished(msg) {
+        over = true;
+        cancelAnimationFrame(raf);
+        bannerEl.textContent = msg;
+        bannerEl.className = msg.includes('Perdu') ? 'banner lose' : 'banner win';
+        if (score > GameShell.getBest('breakout')) {
+          GameShell.setBest('breakout', score);
+          bestEl.textContent = score;
+        }
+      }
+
+      function draw() {
+        ctx.fillStyle = '#12152e';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (const b of bricks) {
+          if (!b.alive) continue;
+          ctx.fillStyle = b.color;
+          ctx.fillRect(b.x, b.y, BRICK_W, BRICK_H);
+        }
+
+        ctx.fillStyle = '#00d4ff';
+        ctx.fillRect(paddle.x, paddle.y, paddle.w, paddle.h);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      canvas.addEventListener('mousemove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        paddle.x = Math.max(0, Math.min(canvas.width - paddle.w, e.clientX - rect.left - paddle.w / 2));
+      });
+      canvas.addEventListener('touchmove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        paddle.x = Math.max(0, Math.min(canvas.width - paddle.w, e.touches[0].clientX - rect.left - paddle.w / 2));
+        e.preventDefault();
+      }, { passive: false });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') keys.left = true;
+        if (e.key === 'ArrowRight') keys.right = true;
+      });
+      document.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft') keys.left = false;
+        if (e.key === 'ArrowRight') keys.right = false;
+      });
+
+      document.getElementById('restart').addEventListener('click', start);
+      start();
+    })();
+  </script>
+</body>
+</html>
