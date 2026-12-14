@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Puissance 4 — MultiJeux</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="../index.html">MultiJeux</a>
+    <a class="back" href="../index.html">← Tous les jeux</a>
+    <span class="spacer"></span>
+  </header>
+
+  <main class="game-page">
+    <h1>🔴🟡 Puissance 4</h1>
+    <p class="banner" id="banner">Au tour des 🔴</p>
+    <div class="p4" id="board"></div>
+    <button class="btn" id="restart">Nouvelle partie</button>
+    <p class="hint">Deux joueurs sur le même écran — cliquez sur une colonne</p>
+  </main>
+
+  <script>
+    (function () {
+      const COLS = 7, ROWS = 6;
+      const boardEl = document.getElementById('board');
+      const bannerEl = document.getElementById('banner');
+      let grid, player, finished;
+
+      function start() {
+        grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+        player = 1;
+        finished = false;
+        updateBanner();
+        render();
+      }
+
+      function updateBanner() {
+        bannerEl.textContent = finished ? bannerEl.textContent : 'Au tour des ' + (player === 1 ? '🔴' : '🟡');
+      }
+
+      function render() {
+        boardEl.innerHTML = '';
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const slot = document.createElement('button');
+            slot.className = 'slot' + (grid[r][c] ? ' p' + grid[r][c] : '');
+            slot.setAttribute('aria-label', 'Colonne ' + (c + 1));
+            slot.addEventListener('click', () => drop(c));
+            boardEl.appendChild(slot);
+          }
+        }
+      }
+
+      function drop(c) {
+        if (finished) return;
+        let row = -1;
+        for (let r = ROWS - 1; r >= 0; r--) {
+          if (!grid[r][c]) { row = r; break; }
+        }
+        if (row === -1) return;
+
+        grid[row][c] = player;
+        render();
+
+        if (checkWin(row, c)) {
+          finished = true;
+          bannerEl.textContent = '🎉 Les ' + (player === 1 ? '🔴' : '🟡') + ' gagnent !';
+          return;
+        }
+        if (grid.flat().every(v => v)) {
+          finished = true;
+          bannerEl.textContent = '🤝 Match nul !';
+          return;
+        }
+        player = player === 1 ? 2 : 1;
+        updateBanner();
+      }
+
+      function checkWin(row, col) {
+        const p = grid[row][col];
+        const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+        for (const [dr, dc] of dirs) {
+          let count = 1;
+          for (const sign of [1, -1]) {
+            let r = row + dr * sign, c = col + dc * sign;
+            while (r >= 0 && r < ROWS && c >= 0 && c < COLS && grid[r][c] === p) {
+              count++;
+              r += dr * sign;
+              c += dc * sign;
+            }
+          }
+          if (count >= 4) return true;
+        }
+        return false;
+      }
+
+      document.getElementById('restart').addEventListener('click', start);
+      start();
+    })();
+  </script>
+</body>
+</html>

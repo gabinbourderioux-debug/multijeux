@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Machine à sous — MultiJeux</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="../index.html">MultiJeux</a>
+    <a class="back" href="../index.html">← Tous les jeux</a>
+    <span class="spacer"></span>
+  </header>
+
+  <main class="game-page">
+    <h1>🎰 Machine à sous</h1>
+    <div class="hud">
+      <span class="stat">Crédits <b id="credits">100</b></span>
+      <span class="stat">Record <b id="best">100</b></span>
+    </div>
+    <p class="banner" id="banner">Bonne chance ! 🍀</p>
+    <div class="slots" id="slots">
+      <div class="slot-reel" id="r0">🍒</div>
+      <div class="slot-reel" id="r1">🍋</div>
+      <div class="slot-reel" id="r2">🔔</div>
+    </div>
+    <div class="bet-row">
+      <label for="bet">Mise :</label>
+      <select id="bet">
+        <option value="5">5</option>
+        <option value="10" selected>10</option>
+        <option value="20">20</option>
+        <option value="50">50</option>
+      </select>
+      <button class="btn" id="spin">Lancer 🎲</button>
+    </div>
+    <p class="hint">3 symboles identiques ×20 · 2 identiques ×3 · 🍀 remplace n'importe quel symbole</p>
+  </main>
+
+  <script src="../js/common.js"></script>
+  <script>
+    (function () {
+      const SYMBOLS = ['🍒', '🍋', '🔔', '⭐', '7️⃣', '💎'];
+      const WILD = '🍀';
+      const reels = [document.getElementById('r0'), document.getElementById('r1'), document.getElementById('r2')];
+      const creditsEl = document.getElementById('credits');
+      const bestEl = document.getElementById('best');
+      const bannerEl = document.getElementById('banner');
+      const spinBtn = document.getElementById('spin');
+      const betEl = document.getElementById('bet');
+      let credits = 100, spinning = false;
+
+      const stored = GameShell.getBest('slots');
+      if (stored) { credits = stored; creditsEl.textContent = credits; bestEl.textContent = credits; }
+
+      function saveBest() {
+        if (credits > GameShell.getBest('slots')) {
+          GameShell.setBest('slots', credits);
+          bestEl.textContent = credits;
+        }
+      }
+
+      function randSymbol() {
+        return SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+      }
+
+      function spin() {
+        if (spinning) return;
+        const bet = Number(betEl.value);
+        if (credits < bet) {
+          bannerEl.textContent = '😢 Plus de crédits… Rejoue une partie !';
+          bannerEl.className = 'banner lose';
+          return;
+        }
+
+        spinning = true;
+        spinBtn.disabled = true;
+        credits -= bet;
+        creditsEl.textContent = credits;
+        bannerEl.textContent = 'Les rouleaux tournent…';
+        bannerEl.className = 'banner';
+
+        const results = [randSymbol(), randSymbol(), randSymbol()];
+        reels.forEach(r => r.classList.add('spin'));
+
+        const revealTimes = [900, 1300, 1700];
+        revealTimes.forEach((t, i) => {
+          setTimeout(() => {
+            reels[i].classList.remove('spin');
+            reels[i].textContent = results[i];
+            if (i === 2) settle(results, bet);
+          }, t);
+        });
+      }
+
+      function settle(results, bet) {
+        const wilds = results.filter(s => s === WILD).length;
+        const counts = {};
+        for (const s of results) {
+          if (s === WILD) continue;
+          counts[s] = (counts[s] || 0) + 1;
+        }
+        const best = Math.max(wilds, ...Object.values(counts));
+
+        let gain = 0, msg = 'Perdu… retente ta chance !', cls = 'lose';
+        if (best === 3) {
+          gain = bet * 20;
+          msg = '🎰 JACKPOT ! +' + gain + ' crédits !';
+          cls = 'win';
+        } else if (best === 2) {
+          gain = bet * 3;
+          msg = '✨ Deux identiques ! +' + gain + ' crédits';
+          cls = 'win';
+        } else if (wilds === 1 || wilds === 2) {
+          gain = bet;
+          msg = '🍀 Le trèfle te rembourse !';
+          cls = 'win';
+        }
+
+        credits += gain;
+        creditsEl.textContent = credits;
+        bannerEl.textContent = msg;
+        bannerEl.className = 'banner ' + cls;
+        saveBest();
+
+        if (credits < Number(betEl.value)) {
+          credits = 100;
+          creditsEl.textContent = credits;
+          bannerEl.textContent = 'Crédits épuisés — nouvelle partie avec 100 crédits !';
+          bannerEl.className = 'banner';
+        }
+
+        spinning = false;
+        spinBtn.disabled = false;
+      }
+
+      spinBtn.addEventListener('click', spin);
+    })();
+  </script>
+</body>
+</html>

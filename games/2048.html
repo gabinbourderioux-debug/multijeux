@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2048 — MultiJeux</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="../index.html">MultiJeux</a>
+    <a class="back" href="../index.html">← Tous les jeux</a>
+    <span class="spacer"></span>
+  </header>
+
+  <main class="game-page">
+    <h1>🔢 2048</h1>
+    <div class="hud">
+      <span class="stat">Score <b id="score">0</b></span>
+      <span class="stat">Record <b id="best">0</b></span>
+    </div>
+    <p class="banner" id="banner"></p>
+    <div class="board2048" id="board"></div>
+    <button class="btn" id="restart">Nouvelle partie</button>
+    <p class="hint">Flèches du clavier ou balayage sur mobile</p>
+  </main>
+
+  <script src="../js/common.js"></script>
+  <script>
+    (function () {
+      const SIZE = 4;
+      const boardEl = document.getElementById('board');
+      const scoreEl = document.getElementById('score');
+      const bestEl = document.getElementById('best');
+      const bannerEl = document.getElementById('banner');
+      let grid, score, over;
+
+      bestEl.textContent = GameShell.getBest('2048');
+
+      function emptyCells() {
+        const cells = [];
+        for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++)
+          if (!grid[r][c]) cells.push({ r, c });
+        return cells;
+      }
+
+      function addTile() {
+        const cells = emptyCells();
+        if (!cells.length) return;
+        const { r, c } = cells[Math.floor(Math.random() * cells.length)];
+        grid[r][c] = Math.random() < 0.9 ? 2 : 4;
+      }
+
+      function start() {
+        grid = Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
+        score = 0;
+        over = false;
+        scoreEl.textContent = '0';
+        bannerEl.textContent = '';
+        bannerEl.className = 'banner';
+        addTile();
+        addTile();
+        render();
+      }
+
+      function render() {
+        boardEl.innerHTML = '';
+        for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+          const tile = document.createElement('div');
+          tile.className = 'tile';
+          const v = grid[r][c];
+          if (v) {
+            tile.textContent = v;
+            tile.dataset.v = Math.min(v, 2048);
+          }
+          boardEl.appendChild(tile);
+        }
+      }
+
+      function slide(row) {
+        const arr = row.filter(v => v);
+        const out = [];
+        let gained = 0;
+        for (let i = 0; i < arr.length; i++) {
+          if (arr[i] === arr[i + 1]) {
+            out.push(arr[i] * 2);
+            gained += arr[i] * 2;
+            i++;
+          } else {
+            out.push(arr[i]);
+          }
+        }
+        while (out.length < SIZE) out.push(0);
+        return { out, gained };
+      }
+
+      function move(dirKey) {
+        if (over) return;
+        let gainedTotal = 0;
+        const before = JSON.stringify(grid);
+
+        for (let i = 0; i < SIZE; i++) {
+          let line;
+          if (dirKey === 'left') line = grid[i].slice();
+          else if (dirKey === 'right') line = grid[i].slice().reverse();
+          else if (dirKey === 'up') line = grid.map(row => row[i]);
+          else line = grid.map(row => row[i]).reverse();
+
+          const { out, gained } = slide(line);
+          gainedTotal += gained;
+
+          for (let j = 0; j < SIZE; j++) {
+            const v = out[j];
+            if (dirKey === 'left') grid[i][j] = v;
+            else if (dirKey === 'right') grid[i][SIZE - 1 - j] = v;
+            else if (dirKey === 'up') grid[j][i] = v;
+            else grid[SIZE - 1 - j][i] = v;
+          }
+        }
+
+        if (JSON.stringify(grid) === before) return;
+        addTile();
+        score += gainedTotal;
+        scoreEl.textContent = score;
+        if (score > GameShell.getBest('2048')) {
+          GameShell.setBest('2048', score);
+          bestEl.textContent = score;
+        }
+        render();
+
+        if (grid.flat().includes(2048)) {
+          over = true;
+          bannerEl.textContent = '🎉 Bravo, 2048 atteint !';
+          bannerEl.className = 'banner win';
+        } else if (!emptyCells().length && !canMove()) {
+          over = true;
+          bannerEl.textContent = 'bloqué ! Score : ' + score;
+          bannerEl.className = 'banner lose';
+        }
+      }
+
+      function canMove() {
+        for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+          const v = grid[r][c];
+          if (c + 1 < SIZE && grid[r][c + 1] === v) return true;
+          if (r + 1 < SIZE && grid[r + 1][c] === v) return true;
+        }
+        return false;
+      }
+
+      const keyMap = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
+      document.addEventListener('keydown', (e) => {
+        if (keyMap[e.key]) { e.preventDefault(); move(keyMap[e.key]); }
+      });
+      GameShell.swipe(document.getElementById('board'), move);
+
+      document.getElementById('restart').addEventListener('click', start);
+      start();
+    })();
+  </script>
+</body>
+</html>

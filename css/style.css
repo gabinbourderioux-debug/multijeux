@@ -1,0 +1,326 @@
+:root {
+  --bg: #0f1226;
+  --bg2: #1a1f3d;
+  --card: #1c2145;
+  --card-hover: #262c5c;
+  --accent: #7c5cff;
+  --accent2: #00d4ff;
+  --text: #eef0ff;
+  --muted: #9aa0c3;
+  --good: #2ecc71;
+  --bad: #ff5c7a;
+  --radius: 16px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: radial-gradient(1200px 800px at 20% -10%, #262b58 0%, var(--bg) 55%);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+a { color: inherit; }
+
+/* ---------- Header commun ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 22px;
+  position: sticky;
+  top: 0;
+  background: rgba(15, 18, 38, 0.85);
+  backdrop-filter: blur(8px);
+  z-index: 10;
+}
+.topbar .logo {
+  font-size: 22px;
+  font-weight: 800;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-decoration: none;
+}
+.topbar .back {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 14px;
+  border: 1px solid #333a6b;
+  border-radius: 999px;
+  padding: 6px 14px;
+  transition: 0.2s;
+}
+.topbar .back:hover { color: var(--text); border-color: var(--accent); }
+.topbar .spacer { flex: 1; }
+
+/* ---------- Accueil ---------- */
+.hero {
+  text-align: center;
+  padding: 48px 20px 10px;
+}
+.hero h1 { font-size: clamp(30px, 5vw, 52px); }
+.hero p { color: var(--muted); margin-top: 10px; font-size: 17px; }
+
+.search-wrap {
+  max-width: 460px;
+  margin: 26px auto 0;
+}
+.search-wrap input {
+  width: 100%;
+  padding: 13px 18px;
+  border-radius: 999px;
+  border: 1px solid #333a6b;
+  background: var(--card);
+  color: var(--text);
+  font-size: 15px;
+  outline: none;
+  transition: 0.2s;
+}
+.search-wrap input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.25); }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 20px;
+  max-width: 1100px;
+  margin: 34px auto 60px;
+  padding: 0 22px;
+}
+
+.game-card {
+  background: var(--card);
+  border: 1px solid #2b3163;
+  border-radius: var(--radius);
+  padding: 22px 18px;
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: transform 0.15s, background 0.15s, border-color 0.15s;
+  position: relative;
+}
+.game-card:hover {
+  transform: translateY(-4px);
+  background: var(--card-hover);
+  border-color: var(--accent);
+}
+.game-card .emoji { font-size: 44px; }
+.game-card h3 { font-size: 19px; }
+.game-card p { color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+.game-card .fav {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  font-size: 20px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  opacity: 0.45;
+  transition: 0.15s;
+}
+.game-card .fav:hover, .game-card .fav.active { opacity: 1; transform: scale(1.15); }
+.empty-msg { text-align: center; color: var(--muted); grid-column: 1 / -1; padding: 40px 0; }
+
+/* ---------- Pages de jeu ---------- */
+.game-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 26px 16px 60px;
+  gap: 18px;
+}
+.game-page h1 { font-size: 30px; }
+.hud {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.hud .stat {
+  background: var(--card);
+  border: 1px solid #2b3163;
+  border-radius: 12px;
+  padding: 8px 16px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.hud .stat b { color: var(--text); font-size: 17px; margin-left: 6px; }
+
+.btn {
+  background: linear-gradient(90deg, var(--accent), #a45cff);
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  padding: 11px 26px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.btn:hover { filter: brightness(1.15); transform: translateY(-1px); }
+.btn.ghost {
+  background: none;
+  border: 1px solid #333a6b;
+  color: var(--muted);
+}
+.btn.ghost:hover { color: var(--text); border-color: var(--accent); }
+
+.banner {
+  min-height: 26px;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+}
+.banner.win { color: var(--good); }
+.banner.lose { color: var(--bad); }
+
+.hint { color: var(--muted); font-size: 13px; text-align: center; }
+
+/* Snake / Casse-briques */
+canvas.game {
+  background: #12152e;
+  border: 1px solid #2b3163;
+  border-radius: 12px;
+  touch-action: none;
+}
+
+/* 2048 */
+.board2048 {
+  display: grid;
+  grid-template-columns: repeat(4, 84px);
+  grid-template-rows: repeat(4, 84px);
+  gap: 10px;
+  background: var(--card);
+  border: 1px solid #2b3163;
+  padding: 10px;
+  border-radius: 14px;
+}
+.tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 28px;
+  background: #252b57;
+  transition: 0.1s;
+}
+.tile[data-v="2"]    { background: #3d3f75; }
+.tile[data-v="4"]    { background: #4b4a92; }
+.tile[data-v="8"]    { background: #6c5ce7; }
+.tile[data-v="16"]   { background: #8e5cf0; }
+.tile[data-v="32"]   { background: #b04fd8; color: #fff; }
+.tile[data-v="64"]   { background: #e0559f; color: #fff; }
+.tile[data-v="128"]  { background: #ef6a6a; color: #fff; font-size: 24px; }
+.tile[data-v="256"]  { background: #f08a5d; color: #fff; font-size: 24px; }
+.tile[data-v="512"]  { background: #f3b04b; color: #fff; font-size: 24px; }
+.tile[data-v="1024"] { background: #ffd166; color: #333; font-size: 20px; }
+.tile[data-v="2048"] { background: linear-gradient(90deg, #ffd166, #ff5c7a); color: #333; font-size: 20px; }
+
+/* Morpion & Puissance 4 */
+.ttt {
+  display: grid;
+  grid-template-columns: repeat(3, 92px);
+  grid-template-rows: repeat(3, 92px);
+  gap: 8px;
+}
+.ttt .cell {
+  background: var(--card);
+  border: 1px solid #2b3163;
+  border-radius: 12px;
+  font-size: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: 0.15s;
+}
+.ttt .cell:hover { background: var(--card-hover); }
+
+.p4 { display: grid; grid-template-columns: repeat(7, 56px); gap: 6px; background: #26305e; padding: 12px; border-radius: 14px; }
+.p4 .slot {
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  background: #12152e;
+  cursor: pointer;
+  transition: background 0.25s;
+}
+.p4 .slot.p1 { background: #ff5c5c; }
+.p4 .slot.p2 { background: #ffd166; }
+
+/* Memory */
+.memory {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(64px, 90px));
+  gap: 10px;
+}
+.memory .card {
+  aspect-ratio: 3 / 4;
+  perspective: 600px;
+  cursor: pointer;
+}
+.memory .card .inner {
+  position: relative;
+  width: 100%; height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.35s;
+}
+.memory .card.flip .inner { transform: rotateY(180deg); }
+.memory .face {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backface-visibility: hidden;
+  font-size: 34px;
+}
+.memory .face.front { background: linear-gradient(135deg, var(--accent), #4a3bd8); }
+.memory .face.back { background: var(--card-hover); border: 1px solid #2b3163; transform: rotateY(180deg); }
+.memory .card.done .face.back { border-color: var(--good); }
+
+/* Machine à sous */
+.slots {
+  display: flex;
+  gap: 14px;
+  background: var(--card);
+  border: 1px solid #2b3163;
+  border-radius: 16px;
+  padding: 22px;
+}
+.slot-reel {
+  width: 92px; height: 104px;
+  background: #12152e;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 52px;
+  overflow: hidden;
+}
+.slot-reel.spin { animation: reelSpin 0.12s linear infinite; }
+@keyframes reelSpin {
+  0% { transform: translateY(-14%); }
+  50% { transform: translateY(14%); }
+  100% { transform: translateY(-14%); }
+}
+.bet-row { display: flex; align-items: center; gap: 12px; }
+.bet-row select {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid #333a6b;
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-size: 15px;
+}
+
+@media (max-width: 480px) {
+  .board2048 { grid-template-columns: repeat(4, 68px); grid-template-rows: repeat(4, 68px); }
+  .p4 { grid-template-columns: repeat(7, 40px); }
+  .p4 .slot { width: 40px; height: 40px; }
+  .ttt { grid-template-columns: repeat(3, 76px); grid-template-rows: repeat(3, 76px); }
+}
